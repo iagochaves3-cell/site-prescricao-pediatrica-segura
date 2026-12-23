@@ -1761,8 +1761,8 @@ const STRUCTURED_MEDS = [
       { id: "nac_inj_100", label: "Solução injetável/oral 100 mg/mL (ampola 3 mL = 300 mg) — Uso Hospitalar", form: "injectable", concMgPerMl: 100, unit: "mL", dilution: "Protocolo EV 21h (diluir em SG 5%; ajustar volume de livre de água em < 20 kg para evitar hiponatremia) ou Protocolo Oral 72h", alert: "SEPARAÇÃO ESTRITA (T25): Dose de Ataque Oral = 140 mg/kg + 17 doses de 70 mg/kg a cada 4h (Protocolo EV: 150 mg/kg em 1h + 50 mg/kg em 4h + 100 mg/kg em 16h)." }
     ],
     regimens: [
-      { id: "nac_ataque_140", label: "Dose de Ataque Oral/SNG: 140 mg/kg em dose única inicial (seguida de 70 mg/kg a cada 4h por 17 doses)", doseType: "mg_kg_dose", doseMgKg: 140, minMgKg: 140, maxMgKg: 150, intervalHours: 24, maxDosesDay: 1, maxSingleDoseMg: 15000, maxDailyDoseMg: 15000, durationDays: 1, isConditional: false, targetSymptom: "Antídoto da intoxicação por paracetamol — DOSE DE ATAQUE ÚNICA; depois, manutenção de 70 mg/kg a cada 4 h por 17 doses (esquema de manutenção)", reevalRule: "Dose de ataque única. Iniciar a manutenção (70 mg/kg) 4 horas depois. Se vomitar em até 1 hora, repetir a dose." },
-      { id: "nac_manut_70", label: "Manutenção Oral/SNG: 70 mg/kg a cada 4h por 17 doses (1ª dose 4 horas após o ataque de 140 mg/kg)", doseType: "mg_kg_dose", doseMgKg: 70, minMgKg: 70, maxMgKg: 70, intervalHours: 4, maxDosesDay: 6, maxSingleDoseMg: 7500, maxDailyDoseMg: 45000, durationDays: 3, isConditional: false, targetSymptom: "Antídoto da intoxicação por paracetamol — MANUTENÇÃO: 17 doses no total (68 horas após o ataque)", reevalRule: "Total de 17 doses de manutenção. Se vomitar em até 1 hora, repetir a dose. Ao fim do esquema: paracetamolemia, transaminases e RNI." }
+      { id: "nac_ataque_140", label: "Dose de Ataque Oral/SNG: 140 mg/kg em dose única inicial (seguida de 70 mg/kg a cada 4h por 17 doses)", doseType: "mg_kg_dose", doseMgKg: 140, minMgKg: 140, maxMgKg: 150, intervalHours: 24, maxDosesDay: 1, maxSingleDoseMg: 15000, fixedDoseFromKg: 100, maxDailyDoseMg: 15000, durationDays: 1, isConditional: false, targetSymptom: "Antídoto da intoxicação por paracetamol — DOSE DE ATAQUE ÚNICA; depois, manutenção de 70 mg/kg a cada 4 h por 17 doses (esquema de manutenção)", reevalRule: "Dose de ataque única. Iniciar a manutenção (70 mg/kg) 4 horas depois. Se vomitar em até 1 hora, repetir a dose. A partir de 100 kg: 15 g (bula FDA, tabela por peso)." },
+      { id: "nac_manut_70", label: "Manutenção Oral/SNG: 70 mg/kg a cada 4h por 17 doses (1ª dose 4 horas após o ataque de 140 mg/kg)", doseType: "mg_kg_dose", doseMgKg: 70, minMgKg: 70, maxMgKg: 70, intervalHours: 4, maxDosesDay: 6, maxSingleDoseMg: 7500, fixedDoseFromKg: 100, maxDailyDoseMg: 45000, durationDays: 3, isConditional: false, targetSymptom: "Antídoto da intoxicação por paracetamol — MANUTENÇÃO: 17 doses no total (68 horas após o ataque)", reevalRule: "Total de 17 doses de manutenção. Se vomitar em até 1 hora, repetir a dose. A partir de 100 kg: 7,5 g por dose (bula FDA, tabela por peso). Ao fim do esquema: paracetamolemia, transaminases e RNI." }
     ]
   },
   {
@@ -2418,6 +2418,10 @@ function calculatePrescriptionItem(drug, presentation, regimen, patient) {
     theoreticalDoseMg = w * regimen.doseMgKg;
     if (regimen.maxSingleDoseMg && theoreticalDoseMg > regimen.maxSingleDoseMg) {
       theoreticalDoseMg = regimen.maxSingleDoseMg;
+      ceilingApplied = true;
+    }
+    if (regimen.fixedDoseFromKg && regimen.maxSingleDoseMg && w >= regimen.fixedDoseFromKg && theoreticalDoseMg < regimen.maxSingleDoseMg) {
+      theoreticalDoseMg = regimen.maxSingleDoseMg; // dose fixa da bula a partir deste peso (ex.: NAC 15 g / 7,5 g a partir de 100 kg)
       ceilingApplied = true;
     }
     theoreticalDailyMg = theoreticalDoseMg * dosesPerDay;
